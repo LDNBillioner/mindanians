@@ -1,0 +1,174 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "MindaniansEvaluationResponse",
+  "type": "object",
+  "required": [
+    "evaluation_id",
+    "module_id",
+    "attempt_number",
+    "evaluation_status",
+    "evaluated_criteria",
+    "criterion_evidence",
+    "self_assessment_comparison",
+    "mastery_status",
+    "pedagogical_intervention",
+    "next_action",
+    "source_references"
+  ],
+  "properties": {
+    "evaluation_id": { "type": "string" },
+    "module_id": {
+      "type": "string",
+      "enum": [
+        "DIAGNOSTIC",
+        "MOD_1_THESIS",
+        "MOD_2_CLAIM",
+        "MOD_3_EVIDENCE",
+        "MOD_4_REASONING",
+        "MOD_5_COUNTERARGUMENT",
+        "FINAL_SYNTHESIS"
+      ]
+    },
+    "attempt_number": { "type": "integer", "minimum": 1 },
+    "evaluation_status": {
+      "type": "string",
+      "enum": ["completed", "invalid_input", "insufficient_evidence", "model_error"]
+    },
+    "evaluated_criteria": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["thesis", "claim", "evidence", "reasoning", "counterargument"]
+      }
+    },
+    "criterion_evidence": {
+      "type": "object",
+      "required": ["thesis", "claim", "evidence", "reasoning", "counterargument"],
+      "properties": {
+        "thesis": { "$ref": "#/$defs/criterionDetail" },
+        "claim": { "$ref": "#/$defs/criterionDetail" },
+        "evidence": { "$ref": "#/$defs/criterionDetail" },
+        "reasoning": { "$ref": "#/$defs/criterionDetail" },
+        "counterargument": { "$ref": "#/$defs/criterionDetail" }
+      }
+    },
+    "self_assessment_comparison": {
+      "type": "object",
+      "required": ["calibration", "feedback"],
+      "properties": {
+        "calibration": {
+          "type": "string",
+          "enum": ["aligned", "overestimated", "underestimated", "not_applicable"]
+        },
+        "feedback": { "type": "string" }
+      }
+    },
+    "mastery_status": {
+      "type": "object",
+      "required": [
+        "is_passed",
+        "threshold",
+        "essential_criteria",
+        "failed_criteria",
+        "weakest_criterion"
+      ],
+      "properties": {
+        "is_passed": { "type": "boolean" },
+        "threshold": { "type": "integer", "const": 4 },
+        "essential_criteria": { "type": "array", "items": { "type": "string" } },
+        "failed_criteria": { "type": "array", "items": { "type": "string" } },
+        "weakest_criterion": {
+          "type": ["string", "null"],
+          "enum": ["thesis", "claim", "evidence", "reasoning", "counterargument", null]
+        }
+      }
+    },
+    "pedagogical_intervention": {
+      "type": "object",
+      "required": [
+        "tier",
+        "strength_highlight",
+        "socratic_questions",
+        "scaffolded_hint_template",
+        "micro_drill_payload",
+        "conceptual_support_payload"
+      ],
+      "properties": {
+        "tier": {
+          "type": "string",
+          "enum": [
+            "NONE_PASSED",
+            "TIER_1_SOCRATIC",
+            "TIER_2_SCAFFOLDED_HINT",
+            "TIER_3_MICRO_DRILL",
+            "TIER_4_CONCEPTUAL_SUPPORT"
+          ]
+        },
+        "strength_highlight": { "type": "string" },
+        "socratic_questions": {
+          "type": "array",
+          "items": { "type": "string" },
+          "maxItems": 2
+        },
+        "scaffolded_hint_template": { "type": ["string", "null"] },
+        "micro_drill_payload": {
+          "type": ["object", "null"],
+          "required": [
+            "target_competency",
+            "question_prompt",
+            "options",
+            "correct_option_index",
+            "explanation"
+          ],
+          "properties": {
+            "target_competency": { "type": "string" },
+            "question_prompt": { "type": "string" },
+            "options": {
+              "type": "array",
+              "items": { "type": "string" },
+              "minItems": 3,
+              "maxItems": 4
+            },
+            "correct_option_index": { "type": "integer", "minimum": 0, "maximum": 3 },
+            "explanation": { "type": "string" }
+          }
+        },
+        "conceptual_support_payload": {
+          "type": ["object", "null"],
+          "required": ["concept_explanation", "unrelated_example"],
+          "properties": {
+            "concept_explanation": { "type": "string" },
+            "unrelated_example": { "type": "string" }
+          }
+        }
+      }
+    },
+    "next_action": {
+      "type": "string",
+      "enum": [
+        "PROCEED_NEXT_MODULE",
+        "REVISE_DRAFT",
+        "COMPLETE_MICRO_DRILL",
+        "RETRY_EVALUATION",
+        "VIEW_MASTERY_REPORT"
+      ]
+    },
+    "source_references": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "$defs": {
+    "criterionDetail": {
+      "type": "object",
+      "required": ["score", "evidence_quote", "assessment", "gap", "next_step"],
+      "properties": {
+        "score": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "evidence_quote": { "type": ["string", "null"] },
+        "assessment": { "type": "string" },
+        "gap": { "type": ["string", "null"] },
+        "next_step": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

@@ -1,0 +1,120 @@
+// Mindanians v2.0 — Universal Concept & Exact Science Mastery
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+//
+// NOTE: SQLite (via Prisma) does not support the `enum` type nor the native `Json`
+// scalar. Every enumerated / structured value is therefore stored as `String`
+// (JSON encoded where a structure is required). The backend is the single owner of
+// `is_passed`, `attemptNumber`, `tier` and module unlocking (rules #3 & #4).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// A topic for exact science or general mastery. `subject` is one of
+/// MATEMATIKA | FISIKA | KIMIA | UMUM. `curriculumScope` holds curriculum
+/// constraints from the teacher's PDF that the AI must obey. `modulePrompts`
+/// is a JSON object with 5 practice questions per criterion derived from the PDF.
+/// `sourceReferences` is a JSON encoded string array.
+model Topic {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  title            String
+  subject          String   @default("UMUM")
+  promptQuestion   String
+  groundedContext  String
+  curriculumScope  String   @default("")
+  modulePrompts    String   @default("{}")
+  sourceReferences String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  sessions LearningSession[]
+
+  @@index([slug])
+}
+
+/// One learner journey. `sessionToken` isolates each learner's state (NFR-05).
+/// `currentState` holds one of the 13 official PRD states (STATE_* strings).
+model LearningSession {
+  id                String   @id @default(cuid())
+  sessionToken      String   @unique
+  currentState      String
+  selectedTopicId   String?
+  diagnosticScores  String?
+  pendingMicroDrill String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  selectedTopic Topic?            @relation(fields: [selectedTopicId], references: [id], onDelete: SetNull)
+  modules       ModuleProgress[]
+  drafts        DraftSubmission[]
+  evaluations   EvaluationLog[]
+
+  @@index([sessionToken])
+  @@index([currentState])
+}
+
+/// Per-module progress. `moduleId` is one of MOD_1_CORE_CONCEPT .. MOD_5_BOUNDARY_CONTRAST
+/// or FINAL_SYNTHESIS. `status` is locked | active | fast_tracked | mastered.
+/// `attemptNumber` is the DB-owned counter that drives tier escalation (rule #4).
+model ModuleProgress {
+  id            String   @id @default(cuid())
+  sessionId     String
+  moduleId      String
+  status        String   @default("locked")
+  attemptNumber Int      @default(0)
+  latestScores  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  session LearningSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, moduleId])
+  @@index([sessionId])
+  @@index([moduleId])
+}
+
+/// Draft safety net (NFR-04). One recoverable draft per (session, module);
+/// `content` is never rewritten by the backend (rule #1).
+model DraftSubmission {
+  id               String   @id @default(cuid())
+  sessionId        String
+  moduleId         String
+  content          String
+  reflectionStrong String
+  reflectionWeak   String
+  wordCount        Int
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  session LearningSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, moduleId])
+  @@index([sessionId])
+}
+
+/// Auditable evaluation log. `evaluationJson` is the Zod-validated payload
+/// matching specs/evaluation-schema.json. `isPassed` / `tier` are recomputed
+/// deterministically by the backend, never trusted from the client.
+model EvaluationLog {
+  id             String   @id @default(cuid())
+  sessionId      String
+  moduleId       String
+  attemptNumber  Int
+  evaluationJson String
+  isPassed       Boolean
+  tier           String
+  createdAt      DateTime @default(now())
+
+  session LearningSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, moduleId, attemptNumber])
+  @@index([sessionId])
+  @@index([moduleId])
+}
