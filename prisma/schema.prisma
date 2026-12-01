@@ -7,9 +7,9 @@
 // `is_passed`, `attemptNumber`, `tier` and module unlocking (rules #3 & #4).
 
 generator client {
-  provider      = "prisma-client"
-  output        = "../src/generated/prisma"
-  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+  provider   = "prisma-client"
+  output     = "../src/generated/prisma"
+  engineType = "client"
 }
 
 datasource db {
