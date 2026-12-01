@@ -7,7 +7,8 @@ const nextConfig: NextConfig = {
   // Bundle the generated Prisma client + query engine into every server trace
   // (Vercel runtime needs the rhel-openssl-3.0.x engine binary).
   outputFileTracingIncludes: {
-    "/*": ["./src/generated/prisma/**/*"],
+    "/**": ["./src/generated/prisma/**/*"],
+    "/api/**/*": ["./src/generated/prisma/**/*"],
   },
   turbopack: {
     rules: {
